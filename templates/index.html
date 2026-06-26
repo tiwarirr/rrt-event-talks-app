@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BigQuery Release Hub</title>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <!-- Background Gradient Blobs -->
+    <div class="glow-blob blob-1"></div>
+    <div class="glow-blob blob-2"></div>
+    <div class="glow-blob blob-3"></div>
+
+    <div class="app-container">
+        <!-- Floating Header -->
+        <header class="app-header">
+            <div class="logo-area">
+                <svg class="logo-svg" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M24 4C12.95 4 4 8.48 4 14V34C4 39.52 12.95 44 24 44C35.05 44 44 39.52 44 34V14C44 8.48 35.05 4 24 4Z" fill="url(#db-grad)" opacity="0.15"/>
+                    <path d="M44 14C44 19.52 35.05 24 24 24C12.95 24 4 19.52 4 14M44 24C44 29.52 35.05 34 24 34C12.95 34 4 29.52 4 24M44 34C44 39.52 35.05 44 24 44C12.95 44 4 39.52 4 34" stroke="url(#stroke-grad)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+                    <path d="M24 4C35.05 4 44 8.48 44 14C44 19.52 35.05 24 24 24C12.95 24 4 19.52 4 14C4 8.48 12.95 4 24 4Z" stroke="url(#stroke-grad)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+                    <circle cx="30" cy="29" r="8" fill="var(--bg-secondary)" stroke="var(--primary)" stroke-width="3"/>
+                    <path d="M35 34L41 40" stroke="var(--primary)" stroke-width="3" stroke-linecap="round"/>
+                    <path d="M28 27V31M26 29H34" stroke="var(--primary)" stroke-width="2" stroke-linecap="round"/>
+                    <defs>
+                        <linearGradient id="db-grad" x1="4" y1="4" x2="44" y2="44" gradientUnits="userSpaceOnUse">
+                            <stop stop-color="#3b82f6"/>
+                            <stop offset="1" stop-color="#8b5cf6"/>
+                        </linearGradient>
+                        <linearGradient id="stroke-grad" x1="4" y1="4" x2="44" y2="44" gradientUnits="userSpaceOnUse">
+                            <stop stop-color="#3b82f6"/>
+                            <stop offset="1" stop-color="#8b5cf6"/>
+                        </linearGradient>
+                    </defs>
+                </svg>
+                <div class="logo-text">
+                    <h1>BigQuery Release Hub</h1>
+                    <span class="sub-title">Google Cloud Platform updates</span>
+                </div>
+            </div>
+            
+            <div class="header-actions">
+                <button id="theme-toggle" class="icon-btn" title="Toggle theme">
+                    <i data-lucide="sun"></i>
+                </button>
+                <button id="refresh-btn" class="primary-btn">
+                    <i data-lucide="refresh-cw" class="btn-icon"></i>
+                    <span>Refresh Notes</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- Stats and Controls Card -->
+        <section class="control-panel">
+            <div class="search-bar-container">
+                <i data-lucide="search" class="search-icon"></i>
+                <input type="text" id="search-input" placeholder="Search release notes, features, drivers...">
+                <button id="clear-search" class="clear-btn" style="display: none;">
+                    <i data-lucide="x"></i>
+                </button>
+            </div>
+
+            <div class="pills-container">
+                <div class="filter-pills" id="tag-filters">
+                    <button class="pill active" data-filter="all">All Updates</button>
+                    <button class="pill" data-filter="Feature"><span class="dot feat"></span>Features</button>
+                    <button class="pill" data-filter="Change"><span class="dot chg"></span>Changes</button>
+                    <button class="pill" data-filter="Breaking"><span class="dot brk"></span>Breaking</button>
+                    <button class="pill" data-filter="Announcement"><span class="dot ann"></span>Announcements</button>
+                    <button class="pill" data-filter="Issue"><span class="dot iss"></span>Issues</button>
+                </div>
+                
+                <div class="selection-actions" id="multi-select-bar" style="display: none;">
+                    <span id="selected-count">0 updates selected</span>
+                    <button id="tweet-selected-btn" class="tweet-btn">
+                        <i data-lucide="twitter"></i>
+                        <span>Tweet Thread</span>
+                    </button>
+                    <button id="clear-selection-btn" class="secondary-btn text-btn">Clear</button>
+                </div>
+            </div>
+            
+            <div class="status-bar">
+                <div class="status-item">
+                    <i data-lucide="info" class="status-icon"></i>
+                    <span id="update-count">Loading updates...</span>
+                </div>
+                <div class="status-item" id="cache-time-container">
+                    <i data-lucide="clock" class="status-icon"></i>
+                    <span id="cache-time">Not fetched yet</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Feed Timeline -->
+        <main class="feed-section">
+            <!-- Loading Skeleton -->
+            <div id="loading-skeleton" class="skeleton-container">
+                <div class="skeleton-group">
+                    <div class="skeleton-date"></div>
+                    <div class="skeleton-card"></div>
+                    <div class="skeleton-card"></div>
+                </div>
+                <div class="skeleton-group">
+                    <div class="skeleton-date"></div>
+                    <div class="skeleton-card"></div>
+                </div>
+            </div>
+
+            <!-- Error State -->
+            <div id="error-state" class="error-container" style="display: none;">
+                <i data-lucide="alert-circle" class="error-icon"></i>
+                <h2>Something went wrong</h2>
+                <p id="error-message">We couldn't load the BigQuery release notes. Please check your network and try again.</p>
+                <button id="retry-btn" class="primary-btn">Try Again</button>
+            </div>
+
+            <!-- Empty State -->
+            <div id="empty-state" class="empty-container" style="display: none;">
+                <i data-lucide="search-code" class="empty-icon"></i>
+                <h2>No matching updates</h2>
+                <p>Try refining your search query or filter settings.</p>
+                <button id="reset-filters-btn" class="secondary-btn">Reset Filters</button>
+            </div>
+
+            <!-- Actual Timeline Content -->
+            <div id="timeline" class="timeline-container">
+                <!-- Javascript will render timeline nodes here -->
+            </div>
+        </main>
+    </div>
+
+    <!-- Custom Tweet Dialog (Native Modal) -->
+    <dialog id="tweet-modal" class="tweet-dialog">
+        <div class="dialog-content">
+            <header class="dialog-header">
+                <div class="dialog-title-area">
+                    <i data-lucide="twitter" class="dialog-logo"></i>
+                    <h2>Compose Tweet</h2>
+                </div>
+                <button id="close-modal-btn" class="close-btn" aria-label="Close modal">
+                    <i data-lucide="x"></i>
+                </button>
+            </header>
+            
+            <div class="dialog-body">
+                <div class="tweet-preview-container">
+                    <div class="tweet-author-info">
+                        <div class="avatar-placeholder">BQ</div>
+                        <div class="author-details">
+                            <span class="display-name">BigQuery Releases</span>
+                            <span class="username">@BigQueryNotes</span>
+                        </div>
+                    </div>
+                    
+                    <textarea id="tweet-textarea" class="tweet-input" rows="6" maxlength="280" placeholder="What's happening?"></textarea>
+                    
+                    <div class="tweet-meta-info">
+                        <div class="character-progress-container">
+                            <svg class="progress-ring" width="24" height="24">
+                                <circle class="progress-ring__circle-bg" stroke="var(--border-color)" stroke-width="2" fill="transparent" r="10" cx="12" cy="12"/>
+                                <circle class="progress-ring__circle" stroke="var(--primary)" stroke-width="2" fill="transparent" r="10" cx="12" cy="12"/>
+                            </svg>
+                            <span id="char-counter" class="char-counter">280</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="thread-warning" id="thread-warning" style="display: none;">
+                    <i data-lucide="alert-triangle"></i>
+                    <span>This text exceeds the 280-character limit. It will be posted as a thread if launched directly.</span>
+                </div>
+            </div>
+            
+            <footer class="dialog-footer">
+                <button id="copy-tweet-btn" class="secondary-btn">
+                    <i data-lucide="copy" class="btn-icon"></i>
+                    <span>Copy Text</span>
+                </button>
+                <button id="post-tweet-btn" class="primary-btn tweet-submit-btn">
+                    <i data-lucide="external-link" class="btn-icon"></i>
+                    <span>Tweet on X</span>
+                </button>
+            </footer>
+        </div>
+    </dialog>
+
+    <!-- Custom JS -->
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
